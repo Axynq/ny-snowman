@@ -1,19 +1,19 @@
-// Всё рисование. Функции получают контекст g и ничего не знают об этапах игры.
+// Усе малювання. Функції отримують контекст g і нічого не знають про етапи гри.
 const Art = (() => {
   const TAU = Math.PI * 2;
   const INK = '#17324a';
   const R = Logic.BALLS.map((b) => b.r);
 
-  const HATS = ['Цилиндр', 'Колпак', 'Ведро', 'Ушанка'];
+  const HATS = ['Циліндр', 'Ковпак', 'Відро', 'Вушанка'];
   const SCARVES = [
-    { name: 'Красный', a: '#d92f3a', b: '#fff1e6' },
-    { name: 'Зелёный', a: '#1f8a5b', b: '#ffd166' },
-    { name: 'Синий', a: '#2456b8', b: '#bfe3ff' },
-    { name: 'Розовый', a: '#ff7a9c', b: '#fff1e6' },
+    { name: 'Червоний', a: '#d92f3a', b: '#fff1e6' },
+    { name: 'Зелений', a: '#1f8a5b', b: '#ffd166' },
+    { name: 'Синій', a: '#2456b8', b: '#bfe3ff' },
+    { name: 'Рожевий', a: '#ff7a9c', b: '#fff1e6' },
   ];
-  const NOSES = ['Морковка', 'Шишка', 'Леденец'];
+  const NOSES = ['Морквина', 'Шишка', 'Льодяник'];
 
-  // Повторяемая «случайность», чтобы сцена не прыгала при перерисовке.
+  // Повторювана «випадковість», щоб сцена не стрибала під час перемальовування.
   function seeded(s) {
     return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   }
@@ -72,7 +72,7 @@ const Art = (() => {
     for (const k of [0.25, 0.69]) g.fillRect(x + w * k, y - h * 0.72, w * 0.025, h * 0.4);
   }
 
-  // Ёлка с гирляндой: сцена знает её место, чтобы огоньки могли мигать отдельно.
+  // Ялинка з гірляндою: сцена знає її місце, щоб вогники могли блимати окремо.
   function treeSpot(w, hor) {
     const s = hor * (w < 700 ? 0.53 : 0.85);
     return { x: w * 0.85, y: hor + s * 0.13, s };
@@ -142,7 +142,7 @@ const Art = (() => {
     g.closePath(); g.fill();
   }
 
-  // ---------- Снежный шар ----------
+  // ---------- Снігова куля ----------
   function makeDents() {
     const rnd = seeded(4242);
     return Array.from({ length: 54 }, () => {
@@ -151,7 +151,7 @@ const Art = (() => {
     });
   }
 
-  // Поворачивает вмятинки так, будто шар прокатился на (dx, dy).
+  // Повертає вм'ятинки так, ніби куля прокотилася на (dx, dy).
   function rollDents(dents, dx, dy, r) {
     const d = Math.hypot(dx, dy); if (d < 1e-4) return;
     const ax = -dy / d, ay = dx / d, c = Math.cos(d / r), s = Math.sin(d / r);
@@ -183,9 +183,9 @@ const Art = (() => {
     ellipse(g, x + r * 0.28, y, r * 1.05, r * 0.26); g.fill();
   }
 
-  // ---------- Одежда ----------
+  // ---------- Одяг ----------
   function hat(g, kind) {
-    // Начало координат — макушка, единица — единица размера шара.
+    // Початок координат — маківка, одиниця — одиниця розміру кулі.
     if (kind === 0) {
       g.fillStyle = '#22303f'; g.beginPath(); g.moveTo(-21, 4); g.lineTo(-24, -42); g.quadraticCurveTo(0, -48, 24, -42); g.lineTo(21, 4); g.fill();
       g.fillStyle = '#3c5166'; g.beginPath(); g.moveTo(-18, 2); g.lineTo(-20, -41); g.lineTo(-13, -43); g.lineTo(-12, 3); g.fill();
@@ -218,7 +218,7 @@ const Art = (() => {
   }
 
   function scarf(g, i, time) {
-    // Начало координат — шея.
+    // Початок координат — шия.
     const { a, b } = SCARVES[i], sway = Math.sin(time * 2.2) * 3;
     const tail = (x, len, sw) => {
       g.save(); g.translate(x, 6); g.rotate(-0.12 + sw * 0.02);
@@ -267,7 +267,7 @@ const Art = (() => {
     g.restore();
   }
 
-  // Центры трёх шаров относительно точки, где снеговик стоит.
+  // Центри трьох куль відносно точки, де стоїть сніговик.
   function centers(dx) {
     const y0 = -R[0] * 0.94, y1 = y0 - (R[0] + R[1]) * 0.8, y2 = y1 - (R[1] + R[2]) * 0.8;
     return [{ x: 0, y: y0 }, { x: dx[0], y: y1 }, { x: dx[0] + dx[1], y: y2 }];
@@ -275,7 +275,7 @@ const Art = (() => {
 
   const FULL = { eyes: 1, nose: 1, mouth: 1, buttons: 1, scarf: 1, hat: 1, arms: 1 };
 
-  // man: {dx, hat, scarf, nose}; p: масштаб каждой детали 0..1; o: {time, wave, blink, sad}
+  // man: {dx, hat, scarf, nose}; p: масштаб кожної деталі 0..1; o: {time, wave, blink}
   function snowman(g, man, p, o) {
     const [a, b, c] = centers(man.dx), t = o.time;
     const at = (x, y, s, fn) => { if (s > 0) { g.save(); g.translate(x, y); g.scale(s, s); fn(); g.restore(); } };
@@ -298,38 +298,59 @@ const Art = (() => {
       g.fillStyle = 'rgba(255,120,130,.45)';
       for (const s of [-1, 1]) { ellipse(g, s * 21, -3, 5.5, 3.6); g.fill(); }
       g.strokeStyle = INK; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath();
-      if (o.sad) g.arc(0, 15, 9, Math.PI * 1.2, Math.PI * 1.8); else g.arc(0, 0, 13, 0.35, Math.PI - 0.35);
+      g.arc(0, 0, 13, 0.35, Math.PI - 0.35);
       g.stroke();
     });
     at(c.x, c.y + 1, p.nose, () => nose(g, man.nose));
     at(c.x, c.y - R[2] * 0.98, p.hat, () => hat(g, man.hat));
   }
 
-  // ---------- Предметы мини-игры ----------
-  const BOXES = [['#d92f3a', '#ffe2a8'], ['#1f8a5b', '#fff1e6'], ['#2456b8', '#ffb3c7']];
-  function item(g, kind, v) {
-    if (kind === 'gift') {
-      const [a, b] = BOXES[v % 3];
-      g.fillStyle = a; g.beginPath(); g.roundRect(-17, -12, 34, 30, 3); g.fill();
-      g.fillStyle = 'rgba(15,25,50,.2)'; g.fillRect(6, -12, 11, 30);
-      g.fillStyle = b; g.fillRect(-4, -12, 8, 30);
-      g.fillStyle = a; g.beginPath(); g.roundRect(-20, -17, 40, 10, 3); g.fill();
-      g.fillStyle = b; g.fillRect(-4, -17, 8, 10);
-      for (const s of [-1, 1]) { ellipse(g, s * 8, -22, 8, 5, s * -0.5); g.fill(); }
-      circle(g, 0, -19, 4); g.fill();
-    } else if (kind === 'carrot') {
-      g.save(); g.rotate(1.9); g.translate(-12, 0); g.scale(1.15, 1.3);
-      g.strokeStyle = '#2f9e5f'; g.lineWidth = 4; g.lineCap = 'round';
-      for (const k of [-8, 0, 8]) { g.beginPath(); g.moveTo(-4, 0); g.lineTo(-16, k); g.stroke(); }
-      nose(g, 0); g.restore();
-    } else {
-      const f = g.createLinearGradient(-9, 0, 9, 0);
-      f.addColorStop(0, '#e6fbff'); f.addColorStop(0.5, '#6cc6e8'); f.addColorStop(1, '#2482b4');
-      g.fillStyle = f; g.strokeStyle = '#175f8c'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(-10, -26); g.quadraticCurveTo(0, -31, 10, -26); g.quadraticCurveTo(7, 0, 0, 30); g.quadraticCurveTo(-8, 0, -10, -26); g.fill(); g.stroke();
-      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-5, -21); g.lineTo(-2, 6); g.stroke();
-    }
+  // ---------- Стенд ----------
+  function text(g, str, x, y, size, outline) {
+    g.font = `800 ${size}px "Shantell Sans", "Comic Sans MS", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+    if (outline) { g.strokeStyle = '#12405f'; g.lineWidth = size * 0.2; g.strokeText(str, x, y); }
+    g.fillStyle = outline ? '#fff' : INK; g.fillText(str, x, y);
   }
 
-  return { HATS, SCARVES, NOSES, R, FULL, scene, garland, makeDents, rollDents, ball, shadow, centers, snowman, hat, scarf, nose, item, star, circle };
+  // Порожнє місце для другого сніговика.
+  function ghost(g, time) {
+    g.save(); g.strokeStyle = '#6fa3bf'; g.lineWidth = 3; g.setLineDash([9, 9]); g.lineDashOffset = -time * 14;
+    centers([0, 0]).forEach((c, i) => { circle(g, c.x, c.y, R[i] - 2); g.stroke(); });
+    g.restore();
+  }
+
+  // Поміст на двох: початок координат — середина його верхнього краю.
+  const HALF = 212, SLOT = 106;
+  function stand(g, names, time) {
+    g.fillStyle = 'rgba(70,125,165,.35)'; ellipse(g, 14, 62, HALF + 8, 12); g.fill();
+    for (const s of [-1, 1]) { // стовпи
+      g.fillStyle = '#7a4a38'; g.fillRect(s * (HALF - 8) - 5, -318, 10, 320);
+      g.fillStyle = '#5d3629'; g.fillRect(s * (HALF - 8) + 1, -318, 4, 320);
+      g.fillStyle = '#f4fbff'; ellipse(g, s * (HALF - 8), -319, 11, 6); g.fill();
+    }
+    const cols = ['#ff5a5f', '#ffd166', '#3fb6e8', '#ff9ec0'], line = (k) => -308 + 26 * (1 - k * k);
+    g.strokeStyle = '#23465c'; g.lineWidth = 2; g.beginPath();
+    for (let k = -1; k <= 1.001; k += 0.1) g.lineTo(k * (HALF - 8), line(k));
+    g.stroke();
+    for (let i = 0; i < 13; i++) {
+      const k = -0.92 + i * 1.84 / 12;
+      g.globalAlpha = 0.65 + 0.35 * Math.sin(time * 2.6 + i * 1.7); g.fillStyle = cols[i % 4];
+      ellipse(g, k * (HALF - 8), line(k) + 8, 4.6, 6.6); g.fill();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#b3423c'; g.beginPath(); g.roundRect(-HALF, -4, HALF * 2, 66, 6); g.fill();
+    g.fillStyle = '#92302f'; g.fillRect(-HALF, 27, HALF * 2, 3); g.fillRect(-HALF, 54, HALF * 2, 8);
+    g.fillStyle = '#f7fcff'; g.beginPath(); g.moveTo(-HALF - 6, 2); g.quadraticCurveTo(-HALF - 4, -12, -HALF + 14, -12); g.lineTo(HALF - 14, -12); g.quadraticCurveTo(HALF + 4, -12, HALF + 6, 2);
+    for (let i = 0; i < 12; i++) { const x = HALF + 6 - (i + 1) * (HALF * 2 + 12) / 12; g.quadraticCurveTo(x + 18, i % 2 ? 15 : 9, x, 2); }
+    g.fill();
+    names.forEach((n, i) => {
+      const x = i ? SLOT : -SLOT;
+      g.fillStyle = '#ffe9c4'; g.beginPath(); g.roundRect(x - 88, 17, 176, 32, 8); g.fill();
+      let size = 19; text(g, '', 0, 0, size);
+      const w = g.measureText(n).width; if (w > 162) size *= 162 / w;
+      text(g, n, x, 33 + size * 0.34, size);
+    });
+  }
+
+  return { HATS, SCARVES, NOSES, R, FULL, SLOT, scene, garland, makeDents, rollDents, ball, shadow, centers, snowman, hat, scarf, nose, ghost, stand, text, star, circle };
 })();

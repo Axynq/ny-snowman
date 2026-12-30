@@ -12,11 +12,10 @@ header { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left:
 #balls i { --p: 0%; width: 40px; aspect-ratio: 1; border-radius: 50%; border: 2.5px solid #fff; background: linear-gradient(to top, #fff var(--p), rgb(255 255 255 / .16) var(--p)); }
 #balls i:nth-child(2) { width: 32px; }
 #balls i:nth-child(3) { width: 25px; }
-#score { color: #fff; display: flex; align-items: baseline; gap: 10px; }
-#points { font-size: 38px; font-weight: 800; line-height: 1; }
+#toStand { flex: none; margin-left: 14px; pointer-events: auto; }
 
 #title { position: fixed; top: calc(66px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 0 rgb(12 45 75 / .55), 0 0 14px rgb(12 45 75 / .5); }
-h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); font-weight: 800; line-height: 1.05; text-wrap: balance; }
+h1 { margin: 0; font-size: clamp(24px, 7.5vw, 48px); font-weight: 800; line-height: 1.05; text-wrap: balance; }
 #title p { margin: 6px 0 0; font-size: 17px; font-weight: 700; text-wrap: balance; }
 
 .panel { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; max-width: 520px; margin: auto; display: grid; gap: 10px; }
@@ -27,11 +26,16 @@ button:focus-visible { outline: 3px solid #17324a; outline-offset: 3px; }
 button small { display: block; font-size: 13px; font-weight: 500; }
 .main { flex-grow: 1.6; background: var(--red); color: #fff; box-shadow: 0 4px 0 #951b2b; }
 .main:active { box-shadow: 0 1px 0 #951b2b; }
-#end .main { flex-basis: 40%; }
-#end .card { flex-basis: 40%; }
-#fresh { flex-basis: 100%; }
+#stand button { flex-basis: auto; }
+#stand .main { flex-basis: 100%; }
 
 dialog { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 14px; border: 0; border-radius: 22px; background: #e8f5fb; color: var(--ink); }
 dialog::backdrop { background: rgb(8 32 54 / .75); }
 dialog img { display: block; width: auto; max-width: 100%; max-height: calc(100dvh - 210px); margin: auto; border-radius: 12px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
 dialog p { margin: 10px 0; text-align: center; }
+
+#sign { margin-top: 12vh; }
+form, #link[open] { display: grid; gap: 12px; }
+label { font-size: 22px; font-weight: 800; text-align: center; }
+input { width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid #9dc3d8; border-radius: 14px; background: #fff; color: var(--ink); font: 700 18px var(--font); text-align: center; -webkit-user-select: auto; user-select: auto; }
+input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }

@@ -1,26 +1,22 @@
-// Чистая игровая логика: без DOM, поэтому её можно тестировать в Node.
+// Чиста ігрова логіка: без DOM, тому її можна тестувати в Node.
 const Logic = {
   START_R: 12,
   BALLS: [
-    { r: 62, name: 'Большой шар' },
-    { r: 47, name: 'Средний шар' },
-    { r: 34, name: 'Маленький шар' },
+    { r: 62, name: 'Велика куля' },
+    { r: 47, name: 'Середня куля' },
+    { r: 34, name: 'Маленька куля' },
   ],
   GROWTH: 0.06,
-  LIVES: ['hat', 'scarf', 'nose'],
-  ITEMS: {
-    gift: { points: 10 },
-    carrot: { points: 5 },
-    icicle: { points: 0, bad: true },
-  },
+  NAME_MAX: 12,
+  STYLES: { hat: 4, scarf: 4, nose: 3 },
 
-  // Снежное поле: сетка клеток, где 1 — свежий снег, 0 — всё собрано.
+  // Снігове поле: сітка клітинок, де 1 — свіжий сніг, 0 — усе зібрано.
   createField(w, h, cell = 7) {
     const cols = Math.ceil(w / cell), rows = Math.ceil(h / cell);
     return { w, h, cell, cols, rows, snow: new Float32Array(cols * rows).fill(1) };
   },
 
-  // Собирает снег под шаром и возвращает площадь собранного.
+  // Збирає сніг під кулею і повертає зібрану площу.
   scoop(f, x, y, r) {
     const R = r * 0.8, soft = f.cell * 1.3, out = R + soft;
     const c0 = Math.max(0, Math.floor((x - out) / f.cell)), c1 = Math.min(f.cols - 1, Math.floor((x + out) / f.cell));
@@ -35,7 +31,7 @@ const Logic = {
     return got * f.cell * f.cell;
   },
 
-  // Снег понемногу нарастает, поэтому собрать всё «в ноль» и застрять нельзя.
+  // Сніг потроху наростає, тому зібрати все «в нуль» і застрягти не можна.
   snowfall(f, dt, rate = 0.025) {
     for (let k = 0; k < f.snow.length; k++) f.snow[k] = Math.min(1, f.snow[k] + rate * dt);
   },
@@ -44,45 +40,49 @@ const Logic = {
     return Math.min(max, Math.sqrt(r * r + area * Logic.GROWTH));
   },
 
-  // Ставим шар сверху: null — промахнулись, иначе смещение, при котором он не упадёт.
+  // Ставимо кулю зверху: null — промах, інакше зсув, за якого вона не впаде.
   placeBall(dx, lowerR) {
     if (Math.abs(dx) > lowerR * 1.3) return null;
     const lim = lowerR * 0.42;
     return Math.max(-lim, Math.min(lim, dx));
   },
 
-  // Насколько ровный снеговик, в процентах.
+  // Наскільки рівний сніговик, у відсотках.
   evenness(offsets, radii) {
     const worst = offsets.reduce((s, o, i) => s + Math.abs(o) / (radii[i] * 0.42), 0) / offsets.length;
     return Math.round(100 * (1 - worst));
   },
 
-  // Сложность мини-игры плавно растёт со временем.
-  difficulty(t) {
-    return {
-      speed: Math.min(520, 190 + t * 5),
-      every: Math.max(0.36, 0.95 - t * 0.011),
-      bad: Math.min(0.5, 0.2 + t * 0.005),
-    };
+  // Сніговики передаються в самому посиланні: лише латинські літери, цифри й дефіси.
+  // snow-<зсуви та вбрання>-<ім'я у hex>, другий сніговик дописується так само.
+  encode(men) {
+    return 'snow' + men.map((m) => {
+      const name = [...m.name].slice(0, Logic.NAME_MAX).join('');
+      const hex = name.split('').map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+      return `-${m.dx.map((d) => String(Math.round(d) + 50).padStart(2, '0')).join('')}${m.hat}${m.scarf}${m.nose}-${hex || '0'}`;
+    }).join('');
   },
 
-  pickItem(t, rnd) {
-    if (rnd < Logic.difficulty(t).bad) return 'icicle';
-    return rnd > 0.72 ? 'gift' : 'carrot';
+  // Посилання могли обрізати або зіпсувати, тоді повертаємо null.
+  decode(hash) {
+    const h = String(hash || '').replace(/^#/, '');
+    if (!/^snow(-\d{7}-(0|([0-9a-f]{4}){1,24})){1,2}$/.test(h)) return null;
+    const men = [...h.matchAll(/-(\d\d)(\d\d)(\d)(\d)(\d)-([0-9a-f]+)/g)].map(([, a, b, hat, scarf, nose, hex]) => ({
+      dx: [a, b].map((v, i) => {
+        const lim = Logic.BALLS[i].r * 0.42;
+        return Math.max(-lim, Math.min(lim, v - 50));
+      }),
+      hat: +hat, scarf: +scarf, nose: +nose,
+      name: hex === '0' ? '' : Logic.cleanName(hex.match(/.{4}/g).map((c) => String.fromCharCode(parseInt(c, 16))).join('')),
+    }));
+    return men.every((m) => Object.entries(Logic.STYLES).every(([k, n]) => m[k] < n)) ? men : null;
   },
 
-  catchItem(state, kind) {
-    const it = Logic.ITEMS[kind];
-    const hits = state.hits + (it.bad ? 1 : 0);
-    return { score: state.score + it.points, hits, over: hits >= Logic.LIVES.length };
+  cleanName(s) {
+    return [...String(s).replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, Logic.NAME_MAX).join('');
   },
 
-  parseBest(s) {
-    const n = Number.parseInt(s, 10);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  },
-
-  // До лета поздравляем с наступившим годом, потом с наступающим.
+  // До літа вітаємо з роком, що настав, а потім із прийдешнім.
   newYear(date) {
     return date.getFullYear() + (date.getMonth() >= 6 ? 1 : 0);
   },

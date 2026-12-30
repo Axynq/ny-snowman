@@ -1,9 +1,9 @@
-// Звуки синтезируются на лету, поэтому аудиофайлы не нужны.
+// Звуки синтезуються на льоту, тому аудіофайли не потрібні.
 const Sound = (() => {
   let ctx, out, crunch, muted = false;
   try { muted = localStorage.getItem('snowman-muted') === '1'; } catch {}
 
-  // Браузер разрешает звук только после касания.
+  // Браузер дозволяє звук лише після дотику.
   function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -40,8 +40,7 @@ const Sound = (() => {
     pop(i = 0) { note(420 * 1.12 ** i, 0, 0.16, 0.3, 'sine', 760 * 1.12 ** i); },
     thump() { note(150, 0, 0.22, 0.6, 'sine', 55); },
     ding() { note(1046, 0, 0.3, 0.2); note(1568, 0.07, 0.35, 0.16); },
-    hit() { note(320, 0, 0.35, 0.25, 'sawtooth', 90); },
-    // «Jingle Bells», припев (народное достояние)
+    // «Jingle Bells», приспів (суспільне надбання)
     jingle() {
       const s = 0.2;
       [[659, 0], [659, 1], [659, 2], [659, 4], [659, 5], [659, 6], [659, 8], [784, 9], [523, 10], [587, 11.5], [659, 12]]

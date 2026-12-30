@@ -5,27 +5,27 @@
   const { R, FULL } = Art;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const back = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+  // Адреса сторінки на claude.ai: зсередини рамки її не видно.
+  const PAGE = 'https://claude.ai/artifact/LKhYeQYHqnRTSrNR2zF4w8';
   const YEAR = Logic.newYear(new Date());
 
-  let W, H, hor, dpr, fs, S, groundY; // размеры экрана, горизонт, масштабы поля и снеговика
+  let W, H, hor, dpr, fs, S, groundY; // розміри екрана, горизонт, масштаби поля і сніговика
   let field, mask, tintA, tintB;
-  const back2 = document.createElement('canvas'); // готовый фон
+  const back2 = document.createElement('canvas'); // готове тло
   let stage, since = 0, time = 0, blinkAt = 2;
-  let best = 0;
-  try { best = Logic.parseBest(localStorage.getItem('snowman-best')); } catch {}
 
-  const man = { dx: [0, 0], hat: 0, scarf: 0, nose: 0, dents: Art.makeDents() };
+  const man = { dx: [0, 0], hat: 0, scarf: 0, nose: 0, name: '', dents: Art.makeDents() };
+  let mine = false, other = null; // чи є мій сніговик на стенді; сніговик друга з посилання
   let parts = { ...FULL };
   const pointer = { down: false, x: 0, y: 0 };
   const keys = new Set();
-  let bits = []; // частицы: снег, искры, слетевшие вещи
+  let bits = []; // частинки: сніг, іскри, салют
 
   const roll = { i: 0, r: 0, x: 0, y: 0, dents: Art.makeDents(), done: 0 };
   let stack = [], placed = 0, grab = null;
   let wave = 0, hop = 0;
-  const run = { score: 0, hits: 0, items: [], next: 0, x: 0, safe: 0, over: 0 };
 
-  // ---------- Размеры ----------
+  // ---------- Розміри ----------
   function resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h || (w === W && h === H)) return;
@@ -42,10 +42,9 @@
     groundY = H - 172;
     S = clamp(Math.min(W / 340, (groundY - 128) / 312), 0.4, 2);
     if (stage === 'stack') for (const q of stack) if (!q.set) Object.assign(q, home(q.i), { vy: 0 });
-    run.x = clamp(run.x || W / 2, 30, W - 30);
   }
 
-  // ---------- Надписи ----------
+  // ---------- Написи ----------
   function say(h, p = '') {
     $('title').querySelector('h1').textContent = h;
     $('title').querySelector('p').textContent = p;
@@ -54,9 +53,9 @@
   function go(name) {
     stage = name; since = 0; grab = null;
     $('balls').hidden = name !== 'roll' && name !== 'stack';
-    $('score').hidden = name !== 'catch';
+    $('toStand').hidden = name !== 'roll' || !mine;
     $('dress').hidden = true;
-    $('end').hidden = name !== 'end';
+    $('stand').hidden = name !== 'stand';
     Sound.roll(0);
     enter[name]();
   }
@@ -66,35 +65,27 @@
     stack() {
       placed = 0; man.dx = [0, 0];
       stack = R.map((r, i) => ({ i, r, ...home(i), y: -500 - i * 160, vy: 0, set: i === 0, sq: 0, landed: false }));
-      say('Собери снеговика', 'Поставь средний шар на большой');
+      say('Збери сніговика', 'Постав середню кулю на велику');
     },
     alive() {
       parts = { eyes: 0, nose: 0, mouth: 0, buttons: 0, scarf: 0, hat: 0, arms: 0 };
       const e = Logic.evenness(man.dx, R);
-      say(e > 90 ? 'Идеально ровный!' : e > 50 ? 'Отличный снеговик!' : 'Кривенький, зато свой!', `Ровность: ${e}%`);
+      say(e > 90 ? 'Ідеально рівний!' : e > 50 ? 'Чудовий сніговик!' : 'Кривенький, зате свій!', `Рівність: ${e}%`);
       labels();
     },
-    dress() { parts = { ...FULL }; labels(); $('dress').hidden = false; say('Наряди его', 'Тапай по шапке, шарфу и носу'); },
-    catch() {
-      parts = { ...FULL };
-      Object.assign(run, { score: 0, hits: 0, items: [], next: 0.8, x: W / 2, safe: 0, over: 0 });
-      pointer.x = W / 2;
-      hud(); say('Лови подарки!', 'Берегись сосулек: они сбивают одежду');
-    },
-    end() {
-      parts = { ...FULL }; wave = 1e9;
-      const record = run.score > best;
-      if (record) { best = run.score; try { localStorage.setItem('snowman-best', best); } catch {} }
-      say(`С Новым ${YEAR} годом!`, `Счёт: ${run.score}. ${record ? 'Это новый рекорд!' : `Рекорд: ${best}`}`);
+    dress() { parts = { ...FULL }; labels(); $('dress').hidden = false; say('Наряди його', 'Торкайся шапки, шарфа й носа'); },
+    stand() {
+      parts = { ...FULL }; wave = 2.5;
+      say(`З Новим ${YEAR} роком!`, other ? 'Ваші сніговики разом' : 'Надішли посилання, і поруч стане другий сніговик');
       Sound.jingle();
     },
   };
 
-  // ---------- 1. Катаем ----------
+  // ---------- 1. Котимо ----------
   function nextBall() {
     Object.assign(roll, { r: Logic.START_R, x: W / 2 / fs, y: (H - hor) * 0.5 / fs, done: 0 });
     const t = Logic.BALLS[roll.i];
-    say(roll.i ? t.name : 'Слепи снеговика', roll.i ? 'Ищи место, где снег ещё свежий' : 'Води пальцем по снегу и катай большой шар');
+    say(roll.i ? t.name : 'Зліпи сніговика', roll.i ? 'Шукай місце, де сніг ще свіжий' : 'Води пальцем по снігу й коти велику кулю');
     progress();
   }
 
@@ -138,12 +129,12 @@
     progress();
     if (roll.r >= max) {
       roll.done = 0.001; Sound.roll(0); Sound.pop(roll.i); Sound.ding();
-      say(['Вот это глыба!', 'Отлично!', 'Все шары готовы!'][roll.i]);
+      say(['Оце брила!', 'Чудово!', 'Усі кулі готові!'][roll.i]);
       sparkle(roll.x * fs, hor + roll.y * fs, 26);
     }
   }
 
-  // След рисуется прямо из сетки снега, поэтому картинка всегда совпадает с логикой.
+  // Слід малюється просто із сітки снігу, тому картинка завжди збігається з логікою.
   function drawTrail() {
     const m = mask.getContext('2d'), img = m.createImageData(field.cols, field.rows);
     for (let k = 0; k < field.snow.length; k++) img.data[k * 4 + 3] = (1 - field.snow[k]) * 255;
@@ -170,7 +161,7 @@
     Art.ball(g, x, y, r, roll.dents);
   }
 
-  // ---------- 2. Собираем ----------
+  // ---------- 2. Збираємо ----------
   function home(i) {
     const half = Math.min(W / 2 / S, 230);
     return [{ x: 0, y: -R[0] * 0.94 }, { x: -half + R[1] + 6, y: -R[1] + 26 }, { x: half - R[2] - 6, y: -R[2] + 26 }][i];
@@ -179,12 +170,12 @@
   function rest(q) { return q.set ? Art.centers(man.dx)[q.i] : home(q.i); }
 
   function drop(q) {
-    if (q.i !== placed + 1) { say('Сначала средний', 'Маленький шар станет головой'); return; }
+    if (q.i !== placed + 1) { say('Спочатку середня', 'Маленька куля стане головою'); return; }
     const low = Art.centers(man.dx)[placed];
     const off = q.y < low.y + R[placed] * 0.2 ? Logic.placeBall(q.x - low.x, R[placed]) : null;
-    if (off === null) { say('Чуть-чуть мимо', 'Отпусти шар над снеговиком'); return; }
+    if (off === null) { say('Трішки повз', 'Відпусти кулю над сніговиком'); return; }
     man.dx[placed] = off; placed++; q.set = true; q.landed = false; q.vy = 0;
-    say(placed === 1 ? 'Теперь голову' : 'Готово!', placed === 1 ? 'Поставь маленький шар наверх' : '');
+    say(placed === 1 ? 'Тепер голову' : 'Готово!', placed === 1 ? 'Постав маленьку кулю нагору' : '');
   }
 
   function updateStack(dt) {
@@ -214,7 +205,7 @@
       g.save(); g.translate(q.x, q.y + q.r); g.scale(1 + k, 1 - k); Art.ball(g, 0, -q.r, q.r, man.dents); g.restore();
     }
     g.restore();
-    if (!grab && placed < 2 && stack[placed + 1].landed) { // подсказка, куда ставить
+    if (!grab && placed < 2 && stack[placed + 1].landed) { // підказка, куди ставити
       const low = Art.centers(man.dx)[placed], r = R[placed + 1];
       g.save(); g.translate(W / 2, groundY); g.scale(S, S);
       g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([9, 9]); g.lineDashOffset = -time * 20;
@@ -222,7 +213,7 @@
     }
   }
 
-  // ---------- 3. Оживает и наряжается ----------
+  // ---------- 3. Оживає і вбирається ----------
   const ORDER = ['eyes', 'nose', 'mouth', 'buttons', 'scarf', 'hat', 'arms'];
   let shown = 0;
   function updateAlive() {
@@ -257,79 +248,66 @@
     else if (Math.hypot(x, y + R[0]) < R[0] || Math.hypot(x - b.x, y - b.y) < R[1]) { hop = 0.45; wave = 1.4; Sound.pop(3); }
   }
 
-  function drawMan(x, y, s, extra = {}) {
+  function drawMan(x, y, s, who = man) {
     const p = { ...parts };
     if (stage === 'dress') for (const k in pops) p[k] = 0.6 + 0.4 * back(pops[k] / 0.3);
     const up = calm ? 0 : Math.sin(hop / 0.45 * Math.PI) * 34;
-    g.save(); g.translate(x, y - up * s); g.scale(s, s); g.rotate(extra.tilt || 0);
-    Art.snowman(g, man, p, { time, wave: wave > 0 && !calm, blink: time > blinkAt, sad: extra.sad });
+    g.save(); g.translate(x, y - up * s); g.scale(s, s);
+    Art.snowman(g, who, p, { time: who === man ? time : time + 1.3, wave: wave > 0 && !calm, blink: time > blinkAt });
     g.restore();
   }
 
-  // ---------- 4. Ловим подарки ----------
-  const cs = () => clamp(Math.min(W / 620, H / 1150), 0.4, 0.75);
-  const lane = () => Math.min(W, 780);
-
-  function hud() {
-    $('points').textContent = run.score;
-    $('best').textContent = best ? `рекорд ${best}` : '';
+  // ---------- 4. Стенд на двох ----------
+  const MINE = 'Мій сніговик', OTHER = 'Сніговик друга';
+  function drawStand() {
+    const s = clamp(Math.min(W / 440, (H - 150 - 135) / 390), 0.3, 1.6);
+    const y = H - 150 - 66 * s - Math.max(0, H - 285 - 390 * s) * 0.35;
+    g.save(); g.translate(W / 2, y); g.scale(s, s);
+    Art.stand(g, [man.name || MINE, other ? other.name || OTHER : 'Чекає на друга'], calm ? 0.6 : time);
+    if (!other) { g.translate(Art.SLOT, -8); Art.ghost(g, calm ? 0 : time); }
+    g.restore();
+    drawMan(W / 2 - Art.SLOT * s, y - 6 * s, s);
+    if (other) drawMan(W / 2 + Art.SLOT * s, y - 6 * s, s, other);
   }
 
-  let tilt = 0;
-  function updateCatch(dt) {
-    const s = cs(), gy = H - 34, left = (W - lane()) / 2, [kx] = keyDir();
-    if (since > 3 && !run.over) say('');
-    if (kx) pointer.x = clamp(run.x + kx * 110, 0, W);
-    const old = run.x;
-    if (!run.over) run.x += (clamp(pointer.x, left + 40, W - left - 40) - run.x) * Math.min(1, dt * 11);
-    tilt += (clamp((run.x - old) / dt / 4500, -0.2, 0.2) - tilt) * Math.min(1, dt * 12);
-    run.safe = Math.max(0, run.safe - dt);
-
-    const d = Logic.difficulty(since);
-    run.next -= dt;
-    if (run.next <= 0 && !run.over) {
-      run.next = d.every * (0.8 + Math.random() * 0.4);
-      run.items.push({ kind: Logic.pickItem(since, Math.random()), x: left + 30 + Math.random() * (lane() - 60), y: -40, v: d.speed * (0.85 + Math.random() * 0.3) * H / 760, n: Math.floor(Math.random() * 3), a: Math.random() * 6 });
-    }
-    const top = gy - 290 * s, bottom = gy - 60 * s;
-    run.items = run.items.filter((q) => {
-      q.y += q.v * dt; q.a += dt * 2;
-      if (!run.over && q.y > top && q.y < bottom && Math.abs(q.x - run.x) < 54 * s + 14) {
-        const bad = Logic.ITEMS[q.kind].bad;
-        if (bad && run.safe) return true;
-        Object.assign(run, pick(Logic.catchItem(run, q.kind)));
-        if (bad) {
-          run.safe = 1.3; Sound.hit(); sparkle(q.x, q.y, 14, ['#6cc6e8', '#fff']);
-          const lost = Logic.LIVES[run.hits - 1]; parts[lost] = 0;
-          bits.push({ type: lost, x: run.x, y: top + 40 * s, vx: (Math.random() - 0.5) * 300, vy: -420, life: 1.6, s, rot: 0 });
-          if (run.over) { run.over = 0.001; say('Ой, раздели!'); }
-        } else {
-          Sound.ding(); sparkle(q.x, q.y, 10);
-          bits.push({ type: 'text', text: `+${Logic.ITEMS[q.kind].points}`, x: q.x, y: q.y - 20, vx: 0, vy: -70, life: 0.9 });
-        }
-        hud(); return false;
-      }
-      if (q.y > gy) { puff(q.x, gy, 5, 90); return false; }
-      return true;
-    });
-    if (run.over) { run.over += dt; if (run.over > 1.9) go('end'); }
+  // Свій і чужий сніговики зберігаються, щоб стенд не зникав після перезавантаження.
+  function store() {
+    try {
+      if (mine) localStorage.setItem('snowman-mine', Logic.encode([man]));
+      if (other) localStorage.setItem('snowman-other', Logic.encode([other]));
+    } catch {}
   }
-  const pick = ({ score, hits, over }) => ({ score, hits, over: over ? 1 : 0 });
+  function load(key) { try { return Logic.decode(localStorage.getItem(key))?.[0]; } catch { return null; } }
 
-  function drawCatch() {
-    for (const q of run.items) {
-      g.save(); g.translate(q.x, q.y); g.scale(1.1, 1.1);
-      if (q.kind !== 'icicle') g.rotate(Math.sin(q.a) * 0.25);
-      Art.item(g, q.kind, q.n); g.restore();
+  // У посиланні першим іде сніговик того, хто надіслав, другим — того, хто отримує.
+  function openLink() {
+    const men = Logic.decode(location.hash);
+    if (!men) return null;
+    // Своє ж посилання відкрили на тому самому телефоні: мій сніговик лишається моїм.
+    if (mine && Logic.encode([men[0]]) === Logic.encode([man])) men.reverse();
+    else if (men[1]) { Object.assign(man, men[1]); mine = true; }
+    if (men.length === 2 || !mine || Logic.encode([men[0]]) !== Logic.encode([man])) other = { ...men[0], dents: man.dents };
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    store();
+    return men;
+  }
+
+  async function send() {
+    const base = window.claude ? PAGE : location.href.split('#')[0];
+    const url = `${base}#${Logic.encode(other ? [man, other] : [man])}`;
+    if (!window.claude && navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'Зліпи сніговика', url }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
     }
-    g.globalAlpha = run.safe && Math.sin(time * 28) > 0.2 ? 0.45 : 1;
-    drawMan(run.x, H - 34, cs(), { tilt, sad: run.over > 0 || run.safe > 0.5 });
-    g.globalAlpha = 1;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (stage === 'stand') say('Посилання скопійовано', 'Встав його в чат і надішли');
+    } catch { $('url').value = url; $('link').showModal(); $('url').select(); }
   }
 
   // ---------- 5. Салют ----------
   let boom = 0;
-  function updateEnd(dt) {
+  function updateStand(dt) {
     boom -= dt;
     if (boom <= 0 && !calm) {
       boom = 0.45 + Math.random() * 0.5;
@@ -341,7 +319,7 @@
     }
   }
 
-  // ---------- Частицы и снег ----------
+  // ---------- Частинки та сніг ----------
   function puff(x, y, n, v) {
     for (let i = 0; i < n; i++) bits.push({ type: 'dot', x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * v * 2, vy: -Math.random() * v, g: 400, life: 0.5, size: 2 + Math.random() * 3, color: '#fff' });
   }
@@ -354,24 +332,13 @@
   function drawBits(dt) {
     bits = bits.filter((b) => (b.life -= dt) > 0);
     for (const b of bits) {
-      b.vy += (b.type === 'text' ? 0 : b.g ?? 900) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
       g.globalAlpha = Math.min(1, b.life * 2.5);
       if (b.type === 'dot') { g.fillStyle = b.color; Art.circle(g, b.x, b.y, b.size); g.fill(); }
-      else if (b.type === 'star') Art.star(g, b.x, b.y, b.size, b.color);
-      else if (b.type === 'text') label(g, b.text, b.x, b.y, 26);
-      else {
-        g.save(); g.translate(b.x, b.y); g.rotate(b.rot += dt * 5); g.scale(b.s, b.s);
-        if (b.type === 'scarf') Art.scarf(g, man.scarf, time); else Art[b.type](g, man[b.type]);
-        g.restore();
-      }
+      else Art.star(g, b.x, b.y, b.size, b.color);
     }
     g.globalAlpha = 1;
   }
-  function label(c, text, x, y, size) {
-    c.font = `800 ${size}px "Shantell Sans", "Comic Sans MS", sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round';
-    c.strokeStyle = '#12405f'; c.lineWidth = size * 0.2; c.strokeText(text, x, y); c.fillStyle = '#fff'; c.fillText(text, x, y);
-  }
-
   const flakes = Array.from({ length: calm ? 25 : 80 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, p: Math.random() * 6 }));
   function drawFlakes(dt) {
     g.fillStyle = '#fff'; g.globalAlpha = 0.85;
@@ -382,40 +349,46 @@
     g.globalAlpha = 1;
   }
 
-  // ---------- Открытка ----------
+  // ---------- Листівка ----------
   let shotBlob = null, shotUrl = '', downloads;
   async function postcard() {
-    try { await document.fonts.load('800 80px "Shantell Sans"', 'С Новым годом'); } catch {}
+    try { await document.fonts.load('800 80px "Shantell Sans"', 'З Новим роком їєі'); } catch {}
     const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), k = c.getContext('2d');
-    k.scale(2, 2); // рисуем сцену в размере 540×675
+    k.scale(2, 2); // малюємо сцену в розмірі 540×675
     Art.scene(k, 540, 675, 330); Art.garland(k, 540, 330, 0.6);
     k.fillStyle = '#fff';
     for (let i = 0; i < 70; i++) { k.globalAlpha = 0.85; Art.circle(k, (i * 137.5) % 540, (i * 83.3) % 675, 1 + (i % 4) * 0.8); k.fill(); }
     k.globalAlpha = 1;
-    k.save(); k.translate(258, 640); k.scale(1.4, 1.4);
-    Art.snowman(k, man, FULL, { time: 0.17, wave: true }); k.restore();
-    label(k, 'С Новым', 270, 78, 64); label(k, `${YEAR} годом!`, 270, 144, 64);
+    if (other) {
+      k.save(); k.translate(270, 588); k.scale(1.18, 1.18);
+      Art.stand(k, [man.name || MINE, other.name || OTHER], 0.6);
+      for (const [who, x] of [[man, -1], [other, 1]]) {
+        k.save(); k.translate(x * Art.SLOT, -6); Art.snowman(k, who, FULL, { time: 0.17, wave: true }); k.restore();
+      }
+    } else { k.save(); k.translate(258, 640); k.scale(1.4, 1.4); Art.snowman(k, man, FULL, { time: 0.17, wave: true }); }
+    k.restore();
+    Art.text(k, 'З Новим', 270, 78, 64, true); Art.text(k, `${YEAR} роком!`, 270, 144, 64, true);
     shotBlob = await new Promise((r) => c.toBlob(r, 'image/png'));
     if (!shotBlob) return;
     URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(shotBlob);
     $('shot').src = shotUrl;
-    $('note').textContent = 'На телефоне можно задержать палец на картинке и сохранить её.';
+    $('note').textContent = 'На телефоні можна затримати палець на картинці й зберегти її.';
     if (!$('postcard').open) $('postcard').showModal();
   }
 
-  // Внутри claude.ai обычная загрузка закрыта, там файл отдаёт сама площадка.
+  // Усередині claude.ai звичайне завантаження закрите, там файл віддає сама платформа.
   if (window.claude?.use) {
     $('save').hidden = true;
     window.claude.use('downloads').then((d) => { downloads = d; $('save').hidden = !d; }, () => {});
   }
   async function save() {
-    const filename = `snegovik-${YEAR}.png`;
+    const filename = `snihovyk-${YEAR}.png`;
     if (!downloads) { Object.assign(document.createElement('a'), { href: shotUrl, download: filename }).click(); return; }
     try { await downloads.save({ filename, data: shotBlob }); }
-    catch { $('note').textContent = 'Файл не сохранён. Попробуй задержать палец на картинке.'; }
+    catch { $('note').textContent = 'Файл не збережено. Спробуй затримати палець на картинці.'; }
   }
 
-  // ---------- Ввод ----------
+  // ---------- Введення ----------
   function move(e) { pointer.x = e.clientX; pointer.y = e.clientY; }
   cv.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary) return;
@@ -435,7 +408,7 @@
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   addEventListener('keydown', (e) => {
-    if (e.key.startsWith('Arrow')) { keys.add(e.key); Sound.unlock(); if (!$('postcard').open) e.preventDefault(); }
+    if (e.key.startsWith('Arrow')) { keys.add(e.key); Sound.unlock(); if (!document.querySelector('dialog[open]')) e.preventDefault(); }
     if (e.key === 'Enter' && !e.repeat && stage === 'stack' && placed < 2 && document.activeElement === document.body) {
       const q = stack[placed + 1], low = Art.centers(man.dx)[placed];
       grab = null; q.x = low.x; q.y = low.y - 200; drop(q);
@@ -447,8 +420,17 @@
 
   document.addEventListener('click', (e) => { if (e.target.closest('button')) Sound.unlock(); }, true);
   for (const k of ['hat', 'scarf', 'nose']) $(k).onclick = () => change(k);
-  $('play').onclick = $('again').onclick = () => { document.activeElement.blur(); wave = 0; go('catch'); };
-  $('fresh').onclick = () => { document.activeElement.blur(); wave = 0; go('roll'); };
+  const click = (id, fn) => { $(id).onclick = () => { document.activeElement.blur(); fn(); }; };
+  click('ready', () => { $('name').value = man.name; $('sign').showModal(); });
+  $('sign').querySelector('form').onsubmit = (e) => {
+    e.preventDefault(); $('sign').close();
+    man.name = Logic.cleanName($('name').value); mine = true; store(); go('stand');
+  };
+  click('send', send);
+  click('edit', () => go('dress'));
+  click('fresh', () => go('roll'));
+  click('toStand', () => { Object.assign(man, load('snowman-mine')); go('stand'); });
+  $('linkClose').onclick = () => $('link').close();
   for (const b of document.querySelectorAll('.card')) b.onclick = postcard;
   $('save').onclick = save;
   $('close').onclick = () => $('postcard').close();
@@ -462,17 +444,31 @@
     time += dt; since += dt; wave = Math.max(0, wave - dt); hop = Math.max(0, hop - dt);
     for (const k in pops) pops[k] += dt;
     if (time > blinkAt + 0.13) blinkAt = time + 1.5 + Math.random() * 3;
-    ({ roll: updateRoll, stack: updateStack, alive: updateAlive, catch: updateCatch, end: updateEnd }[stage])?.(dt);
+    ({ roll: updateRoll, stack: updateStack, alive: updateAlive, stand: updateStand }[stage])?.(dt);
 
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back2, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     Art.garland(g, W, hor, calm ? 0.6 : time);
     if (stage === 'roll') drawRoll();
     else if (stage === 'stack') drawStack();
-    else if (stage === 'catch') drawCatch();
+    else if (stage === 'stand') drawStand();
     else drawMan(W / 2, groundY, S);
     drawFlakes(dt); drawBits(dt);
     requestAnimationFrame(frame);
   }
 
-  resize(); muteUi(); go('roll'); requestAnimationFrame(frame);
+  // Є обидва сніговики — одразу стенд, інакше спершу ліпимо свого.
+  function start() {
+    const saved = load('snowman-mine'), friend = load('snowman-other');
+    if (saved) { Object.assign(man, saved); mine = true; }
+    if (friend) other = { ...friend, dents: man.dents };
+    const men = openLink();
+    if (men && mine) go('stand');
+    else {
+      go('roll');
+      if (men) say(other.name ? `${other.name} чекає!` : 'На тебе чекають!', 'Води пальцем по снігу і зліпи свого поруч');
+    }
+  }
+  addEventListener('hashchange', () => { if (Logic.decode(location.hash)) start(); });
+
+  resize(); muteUi(); start(); requestAnimationFrame(frame);
 }
