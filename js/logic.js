@@ -8,7 +8,8 @@ const Logic = {
   ],
   GROWTH: 0.06,
   NAME_MAX: 12,
-  STYLES: { hat: 4, scarf: 4, nose: 3 },
+  // Скільки речей на кожній полиці. Нові полиці дописуємо лише в кінець: порядок є частиною посилання.
+  STYLES: { hat: 9, scarf: 8, nose: 5, eyes: 6, hands: 7, pose: 7, body: 6 },
 
   // Снігове поле: сітка клітинок, де 1 — свіжий сніг, 0 — усе зібрано.
   createField(w, h, cell = 7) {
@@ -59,20 +60,21 @@ const Logic = {
     return 'snow' + men.map((m) => {
       const name = [...m.name].slice(0, Logic.NAME_MAX).join('');
       const hex = name.split('').map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
-      return `-${m.dx.map((d) => String(Math.round(d) + 50).padStart(2, '0')).join('')}${m.hat}${m.scarf}${m.nose}-${hex || '0'}`;
+      return `-${m.dx.map((d) => String(Math.round(d) + 50).padStart(2, '0')).join('')}${Object.keys(Logic.STYLES).map((k) => m[k]).join('')}-${hex || '0'}`;
     }).join('');
   },
 
   // Посилання могли обрізати або зіпсувати, тоді повертаємо null.
   decode(hash) {
     const h = String(hash || '').replace(/^#/, '');
-    if (!/^snow(-\d{7}-(0|([0-9a-f]{4}){1,24})){1,2}$/.test(h)) return null;
-    const men = [...h.matchAll(/-(\d\d)(\d\d)(\d)(\d)(\d)-([0-9a-f]+)/g)].map(([, a, b, hat, scarf, nose, hex]) => ({
+    // 7 цифр мали перші посилання, де були тільки шапка, шарф і ніс.
+    if (!/^snow(-(\d{7}|\d{11})-(0|([0-9a-f]{4}){1,24})){1,2}$/.test(h)) return null;
+    const men = [...h.matchAll(/-(\d\d)(\d\d)(\d{3,7})-([0-9a-f]+)/g)].map(([, a, b, look, hex]) => ({
       dx: [a, b].map((v, i) => {
         const lim = Logic.BALLS[i].r * 0.42;
         return Math.max(-lim, Math.min(lim, v - 50));
       }),
-      hat: +hat, scarf: +scarf, nose: +nose,
+      ...Object.fromEntries(Object.keys(Logic.STYLES).map((k, i) => [k, +(look[i] || 0)])),
       name: hex === '0' ? '' : Logic.cleanName(hex.match(/.{4}/g).map((c) => String.fromCharCode(parseInt(c, 16))).join('')),
     }));
     return men.every((m) => Object.entries(Logic.STYLES).every(([k, n]) => m[k] < n)) ? men : null;

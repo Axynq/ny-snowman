@@ -14,7 +14,7 @@
   const back2 = document.createElement('canvas'); // готове тло
   let stage, since = 0, time = 0, blinkAt = 2;
 
-  const man = { dx: [0, 0], hat: 0, scarf: 0, nose: 0, name: '', dents: Art.makeDents() };
+  const man = { dx: [0, 0], ...Object.fromEntries(Object.keys(Logic.STYLES).map((k) => [k, 0])), name: '', dents: Art.makeDents() };
   let mine = false, other = null; // чи є мій сніговик на стенді; сніговик друга з посилання
   let parts = { ...FULL };
   const pointer = { down: false, x: 0, y: 0 };
@@ -51,7 +51,7 @@
   }
 
   function go(name) {
-    stage = name; since = 0; grab = null;
+    stage = name; since = 0; grab = null; document.body.dataset.stage = name;
     $('balls').hidden = name !== 'roll' && name !== 'stack';
     $('toStand').hidden = name !== 'roll' || !mine;
     $('dress').hidden = true;
@@ -71,9 +71,9 @@
       parts = { eyes: 0, nose: 0, mouth: 0, buttons: 0, scarf: 0, hat: 0, arms: 0 };
       const e = Logic.evenness(man.dx, R);
       say(e > 90 ? 'Ідеально рівний!' : e > 50 ? 'Чудовий сніговик!' : 'Кривенький, зате свій!', `Рівність: ${e}%`);
-      labels();
+      Object.assign(view, { x: W / 2, y: groundY, s: S });
     },
-    dress() { parts = { ...FULL }; labels(); $('dress').hidden = false; say('Наряди його', 'Торкайся шапки, шарфа й носа'); },
+    dress() { parts = { ...FULL }; $('dress').hidden = false; showLooks(true); say('Наряди його'); },
     stand() {
       parts = { ...FULL }; wave = 2.5;
       say(`З Новим ${YEAR} роком!`, other ? 'Ваші сніговики разом' : 'Надішли посилання, і поруч стане другий сніговик');
@@ -227,33 +227,73 @@
     if (since > 5) go('dress');
   }
 
-  function labels() {
-    $('hat').lastElementChild.textContent = Art.HATS[man.hat];
-    $('scarf').lastElementChild.textContent = Art.SCARVES[man.scarf].name;
-    $('nose').lastElementChild.textContent = Art.NOSES[man.nose];
+  // Шафа: полиця на кожну частину вбрання, на полиці всі варіанти.
+  const CHEVRON = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  $('shelves').innerHTML = Object.entries(Art.LOOKS).map(([k, { title, names }]) => `
+    <div class="shelf" data-cat="${k}" role="group" aria-label="${title}">
+      <p><small>${title}</small><b></b></p>
+      <button type="button" class="arrow" data-step="-1" aria-label="${title}: попередній варіант">${CHEVRON('M15 5l-7 7 7 7')}</button>
+      <div class="rail">${names.map((n, i) => `<button type="button" class="thing" data-i="${i}" aria-label="${title}: ${n}"><canvas width="120" height="120"></canvas></button>`).join('')}</div>
+      <button type="button" class="arrow" data-step="1" aria-label="${title}: наступний варіант">${CHEVRON('M9 5l7 7-7 7')}</button>
+    </div>`).join('');
+  for (const c of $('shelves').querySelectorAll('canvas')) {
+    const t = c.getContext('2d'), b = c.parentElement;
+    t.scale(2, 2); t.translate(30, 30); Art.thumb(t, b.closest('.shelf').dataset.cat, +b.dataset.i);
+  }
+  $('shelves').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const cat = b.closest('.shelf').dataset.cat;
+    wear(cat, b.dataset.i ? +b.dataset.i : man[cat] + +b.dataset.step);
+  };
+
+  function showLooks(jump) {
+    for (const el of $('shelves').children) {
+      const i = man[el.dataset.cat], rail = el.querySelector('.rail'), things = rail.children;
+      el.querySelector('b').textContent = Art.LOOKS[el.dataset.cat].names[i];
+      [...things].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+      rail.scrollTo({ left: things[i].offsetLeft - (rail.clientWidth - things[i].offsetWidth) / 2, behavior: jump || calm ? 'auto' : 'smooth' });
+    }
   }
 
-  function change(what) {
-    const n = { hat: Art.HATS, scarf: Art.SCARVES, nose: Art.NOSES }[what].length;
-    man[what] = (man[what] + 1) % n;
-    pops[what] = 0; Sound.pop(man[what]); labels();
+  const pops = {}; // коротка анімація щойно вдягненої речі
+  const PART = { hands: 'arms', body: 'buttons' };
+  function wear(cat, i) {
+    const n = Logic.STYLES[cat];
+    man[cat] = (i + n) % n; pops[PART[cat] || cat] = 0;
+    Sound.pop(man[cat] % 5); showLooks();
   }
-  const pops = { hat: 1, scarf: 1, nose: 1 };
+
+  function shuffle() {
+    for (const k in Logic.STYLES) { man[k] = Math.floor(Math.random() * Logic.STYLES[k]); pops[PART[k] || k] = 0; }
+    Sound.ding(); showLooks();
+  }
+
+  // Де стоїть сніговик: біля шафи він посувається, щоб його було видно повністю.
+  const view = { x: 0, y: 0, s: 1 };
+  function updateView(dt) {
+    const to = { x: W / 2, y: groundY, s: S };
+    if (stage === 'dress') {
+      const c = $('dress').getBoundingClientRect(), side = W >= 700, w = side ? c.left : W, h = side ? H - 40 : c.top - 16;
+      to.x = w / 2; to.s = clamp(Math.min(w / 250, (h - 62) / 330), 0.3, 2); to.y = h - (side ? Math.max(0, h - 62 - 330 * to.s) * 0.4 : 0);
+    }
+    const k = calm ? 1 : 1 - Math.exp(-dt * 9);
+    for (const q in view) view[q] += (to[q] - view[q]) * k;
+  }
 
   function tapMan(px, py) {
-    const x = (px - W / 2) / S, y = (py - groundY) / S, [, b, c] = Art.centers(man.dx);
-    if (Math.abs(x - c.x) < 48 && y > c.y - 90 && y < c.y - 17) change('hat');
-    else if (Math.hypot(x - c.x, y - c.y) < 26) change('nose');
-    else if (Math.abs(x - c.x) < 48 && y >= c.y + 14 && y < c.y + 56) change('scarf');
+    const x = (px - view.x) / view.s, y = (py - view.y) / view.s, [, b, c] = Art.centers(man.dx);
+    if (Math.abs(x - c.x) < 48 && y > c.y - 90 && y < c.y - 17) wear('hat', man.hat + 1);
+    else if (Math.hypot(x - c.x, y - c.y) < 26) wear('nose', man.nose + 1);
+    else if (Math.abs(x - c.x) < 48 && y >= c.y + 14 && y < c.y + 56) wear('scarf', man.scarf + 1);
     else if (Math.hypot(x, y + R[0]) < R[0] || Math.hypot(x - b.x, y - b.y) < R[1]) { hop = 0.45; wave = 1.4; Sound.pop(3); }
   }
 
   function drawMan(x, y, s, who = man) {
     const p = { ...parts };
-    if (stage === 'dress') for (const k in pops) p[k] = 0.6 + 0.4 * back(pops[k] / 0.3);
+    if (stage === 'dress') for (const k in pops) if (k in p) p[k] = 0.6 + 0.4 * back(pops[k] / 0.3);
     const up = calm ? 0 : Math.sin(hop / 0.45 * Math.PI) * 34;
     g.save(); g.translate(x, y - up * s); g.scale(s, s);
-    Art.snowman(g, who, p, { time: who === man ? time : time + 1.3, wave: wave > 0 && !calm, blink: time > blinkAt });
+    Art.snowman(g, who, p, { time: calm ? 0.17 : who === man ? time : time + 1.3, wave: wave > 0 && !calm, blink: time > blinkAt });
     g.restore();
   }
 
@@ -416,10 +456,10 @@
   });
   addEventListener('keyup', (e) => keys.delete(e.key));
   addEventListener('blur', () => { keys.clear(); pointer.down = false; grab = null; });
-  addEventListener('resize', resize);
+  addEventListener('resize', () => { resize(); if (stage === 'dress') showLooks(true); });
 
   document.addEventListener('click', (e) => { if (e.target.closest('button')) Sound.unlock(); }, true);
-  for (const k of ['hat', 'scarf', 'nose']) $(k).onclick = () => change(k);
+  $('shuffle').onclick = shuffle;
   const click = (id, fn) => { $(id).onclick = () => { document.activeElement.blur(); fn(); }; };
   click('ready', () => { $('name').value = man.name; $('sign').showModal(); });
   $('sign').querySelector('form').onsubmit = (e) => {
@@ -451,7 +491,7 @@
     if (stage === 'roll') drawRoll();
     else if (stage === 'stack') drawStack();
     else if (stage === 'stand') drawStand();
-    else drawMan(W / 2, groundY, S);
+    else { updateView(dt); drawMan(view.x, view.y, view.s); }
     drawFlakes(dt); drawBits(dt);
     requestAnimationFrame(frame);
   }

@@ -1,25 +1,9 @@
 // Усе малювання. Функції отримують контекст g і нічого не знають про етапи гри.
 const Art = (() => {
   const TAU = Math.PI * 2;
-  const INK = '#17324a';
+  const { INK, seeded, circle, ellipse, star } = Pen;
+  const { LOOKS, pose, hat, scarf, nose, eye, coat, arm } = Clothes;
   const R = Logic.BALLS.map((b) => b.r);
-
-  const HATS = ['Циліндр', 'Ковпак', 'Відро', 'Вушанка'];
-  const SCARVES = [
-    { name: 'Червоний', a: '#d92f3a', b: '#fff1e6' },
-    { name: 'Зелений', a: '#1f8a5b', b: '#ffd166' },
-    { name: 'Синій', a: '#2456b8', b: '#bfe3ff' },
-    { name: 'Рожевий', a: '#ff7a9c', b: '#fff1e6' },
-  ];
-  const NOSES = ['Морквина', 'Шишка', 'Льодяник'];
-
-  // Повторювана «випадковість», щоб сцена не стрибала під час перемальовування.
-  function seeded(s) {
-    return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  }
-
-  function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); }
-  function ellipse(g, x, y, a, b, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0, a), Math.max(0, b), rot, 0, TAU); }
 
   // ---------- Сцена ----------
   function hill(g, w, y, amp, seed, color, bottom) {
@@ -133,15 +117,6 @@ const Art = (() => {
     star(g, t.x, t.y - t.s * 1.04, t.s * 0.075, '#ffd166');
   }
 
-  function star(g, x, y, r, color) {
-    g.fillStyle = color; g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r;
-      g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-    }
-    g.closePath(); g.fill();
-  }
-
   // ---------- Снігова куля ----------
   function makeDents() {
     const rnd = seeded(4242);
@@ -183,90 +158,6 @@ const Art = (() => {
     ellipse(g, x + r * 0.28, y, r * 1.05, r * 0.26); g.fill();
   }
 
-  // ---------- Одяг ----------
-  function hat(g, kind) {
-    // Початок координат — маківка, одиниця — одиниця розміру кулі.
-    if (kind === 0) {
-      g.fillStyle = '#22303f'; g.beginPath(); g.moveTo(-21, 4); g.lineTo(-24, -42); g.quadraticCurveTo(0, -48, 24, -42); g.lineTo(21, 4); g.fill();
-      g.fillStyle = '#3c5166'; g.beginPath(); g.moveTo(-18, 2); g.lineTo(-20, -41); g.lineTo(-13, -43); g.lineTo(-12, 3); g.fill();
-      g.fillStyle = '#d92f3a'; g.beginPath(); g.moveTo(-22, -10); g.quadraticCurveTo(0, -4, 22, -10); g.lineTo(21.5, 2); g.quadraticCurveTo(0, 8, -21.5, 2); g.fill();
-      g.fillStyle = '#22303f'; ellipse(g, 0, 5, 37, 7); g.fill();
-      g.fillStyle = '#1f8a5b'; ellipse(g, 11, -5, 8, 3.5, -0.5); g.fill(); ellipse(g, 20, -7, 7, 3.2, 0.5); g.fill();
-      g.fillStyle = '#ffd166'; circle(g, 15, -5, 3); g.fill();
-    } else if (kind === 1) {
-      g.fillStyle = '#d92f3a'; g.beginPath(); g.moveTo(-31, 8); g.bezierCurveTo(-26, -36, 8, -56, 42, -26); g.bezierCurveTo(26, -28, 28, -8, 31, 8); g.fill();
-      g.fillStyle = '#ab1f31'; g.beginPath(); g.moveTo(12, 6); g.bezierCurveTo(16, -18, 22, -30, 42, -26); g.bezierCurveTo(26, -28, 28, -8, 31, 8); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-36, 1, 72, 15, 7.5); g.fill();
-      g.fillStyle = '#cfe4ef'; g.beginPath(); g.roundRect(-30, 10, 62, 6, 3); g.fill();
-      ball(g, 45, -21, 9);
-    } else if (kind === 2) {
-      g.save(); g.rotate(-0.12);
-      const m = g.createLinearGradient(-30, 0, 30, 0);
-      m.addColorStop(0, '#7f98a8'); m.addColorStop(0.3, '#dbe8ee'); m.addColorStop(1, '#6b8394');
-      g.strokeStyle = '#5d7484'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 4, 32, 0.15, Math.PI - 0.15); g.stroke();
-      g.fillStyle = m; g.beginPath(); g.moveTo(-32, 5); g.lineTo(-23, -38); g.quadraticCurveTo(0, -44, 23, -38); g.lineTo(32, 5); g.quadraticCurveTo(0, 14, -32, 5); g.fill();
-      g.strokeStyle = 'rgba(50,75,95,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-29, -8); g.quadraticCurveTo(0, 0, 29, -8); g.stroke();
-      g.restore();
-    } else {
-      g.fillStyle = '#5b3a2c'; g.beginPath(); g.moveTo(-31, 8); g.bezierCurveTo(-36, -36, 36, -36, 31, 8); g.fill();
-      g.fillStyle = '#8a5b43';
-      for (const s of [-1, 1]) { ellipse(g, s * 33, 23, 10, 20, s * -0.15); g.fill(); }
-      g.beginPath(); g.roundRect(-34, -10, 68, 21, 10); g.fill();
-      g.fillStyle = '#a87659'; g.beginPath(); g.roundRect(-30, -9, 60, 8, 4); g.fill();
-      star(g, 0, 1, 7, '#d92f3a');
-    }
-  }
-
-  function scarf(g, i, time) {
-    // Початок координат — шия.
-    const { a, b } = SCARVES[i], sway = Math.sin(time * 2.2) * 3;
-    const tail = (x, len, sw) => {
-      g.save(); g.translate(x, 6); g.rotate(-0.12 + sw * 0.02);
-      g.fillStyle = a; g.beginPath(); g.roundRect(-8, 0, 17, len, 3); g.fill();
-      g.fillStyle = b; g.fillRect(-8, len - 20, 17, 5); g.fillRect(-8, len - 11, 17, 5);
-      g.strokeStyle = a; g.lineWidth = 2.4;
-      for (let k = -6; k <= 7; k += 4.3) { g.beginPath(); g.moveTo(k, len - 1); g.lineTo(k, len + 6); g.stroke(); }
-      g.restore();
-    };
-    tail(22, 40, sway); tail(14, 52, -sway);
-    const band = () => { g.beginPath(); g.moveTo(-32, -8); g.quadraticCurveTo(0, 9, 32, -8); g.quadraticCurveTo(39, 2, 33, 10); g.quadraticCurveTo(0, 27, -33, 10); g.quadraticCurveTo(-39, 2, -32, -8); };
-    g.fillStyle = a; band(); g.fill();
-    g.save(); band(); g.clip();
-    g.strokeStyle = b; g.lineWidth = 5;
-    for (let x = -28; x < 40; x += 16) { g.beginPath(); g.moveTo(x - 3, -14); g.lineTo(x + 2, 28); g.stroke(); }
-    g.fillStyle = 'rgba(20,30,60,.16)'; g.beginPath(); g.moveTo(-40, 8); g.quadraticCurveTo(0, 22, 40, 6); g.lineTo(40, 30); g.lineTo(-40, 30); g.fill();
-    g.restore();
-    g.fillStyle = a; g.beginPath(); g.roundRect(9, 0, 20, 19, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.roundRect(11, 2, 8, 14, 4); g.fill();
-  }
-
-  function nose(g, kind) {
-    if (kind === 0) {
-      g.fillStyle = '#ff8a3c'; g.beginPath(); g.moveTo(-3, -6); g.quadraticCurveTo(12, -7, 34, 5); g.quadraticCurveTo(12, 9, -3, 7); g.quadraticCurveTo(-8, 0, -3, -6); g.fill();
-      g.fillStyle = '#e06a25'; g.beginPath(); g.moveTo(-4, 4); g.quadraticCurveTo(12, 6, 34, 5); g.quadraticCurveTo(12, 9, -3, 7); g.fill();
-      g.strokeStyle = '#c9581b'; g.lineWidth = 1.2;
-      for (const x of [4, 11, 18]) { g.beginPath(); g.moveTo(x, -5 + x * 0.25); g.lineTo(x + 1, -1 + x * 0.2); g.stroke(); }
-    } else if (kind === 1) {
-      g.fillStyle = '#7b4a30'; ellipse(g, 2, 1, 9, 11); g.fill();
-      g.fillStyle = '#a96d47';
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - (j % 2); i++) { ellipse(g, -3 + i * 5 + (j % 2) * 2.5, -5 + j * 6, 2.8, 2.2); g.fill(); }
-    } else {
-      g.fillStyle = '#e0353c'; circle(g, 1, 1, 9.5); g.fill();
-      g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.beginPath();
-      for (let a = 0; a < 11; a += 0.3) g.lineTo(1 + Math.cos(a) * a * 0.78, 1 + Math.sin(a) * a * 0.78);
-      g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.6)'; ellipse(g, -3, -4, 2.6, 1.6, -0.6); g.fill();
-    }
-  }
-
-  function arm(g, side, lift) {
-    g.save(); g.scale(side, 1); g.rotate(-lift);
-    g.strokeStyle = '#6b4433'; g.lineCap = 'round';
-    g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(26, -4, 52, -16); g.stroke();
-    g.lineWidth = 4; g.beginPath(); g.moveTo(40, -11); g.lineTo(50, -30); g.moveTo(50, -15); g.lineTo(66, -12); g.moveTo(51, -15); g.lineTo(62, -28); g.stroke();
-    g.restore();
-  }
-
   // Центри трьох куль відносно точки, де стоїть сніговик.
   function centers(dx) {
     const y0 = -R[0] * 0.94, y1 = y0 - (R[0] + R[1]) * 0.8, y2 = y1 - (R[1] + R[2]) * 0.8;
@@ -275,34 +166,47 @@ const Art = (() => {
 
   const FULL = { eyes: 1, nose: 1, mouth: 1, buttons: 1, scarf: 1, hat: 1, arms: 1 };
 
-  // man: {dx, hat, scarf, nose}; p: масштаб кожної деталі 0..1; o: {time, wave, blink}
+  // man: зсуви dx і номер речі для кожної полиці; p: масштаб кожної деталі 0..1; o: {time, wave, blink}
   function snowman(g, man, p, o) {
-    const [a, b, c] = centers(man.dx), t = o.time;
+    const [a, b, c] = centers(man.dx), t = o.time, q = pose(man.pose, t, o.wave);
     const at = (x, y, s, fn) => { if (s > 0) { g.save(); g.translate(x, y); g.scale(s, s); fn(); g.restore(); } };
+    const head = (fn) => { g.save(); g.translate(c.x, c.y + R[2] * 0.8); g.rotate(q.head); g.translate(-c.x, -c.y - R[2] * 0.8); fn(); g.restore(); };
+    const hand = (side, k) => at(b.x + side * R[1] * 0.8, b.y - 6, p.arms, () => arm(g, side, k, man.hands, t));
     shadow(g, 0, -4, R[0]);
+    g.save(); g.translate(0, -q.up); g.rotate(q.tilt);
     ball(g, a.x, a.y, R[0], man.dents);
-    at(b.x - R[1] * 0.8, b.y - 6, p.arms, () => arm(g, -1, 0.1 + Math.sin(t * 1.7) * 0.05));
-    at(b.x + R[1] * 0.8, b.y - 6, p.arms, () => arm(g, 1, o.wave ? 0.65 + Math.sin(t * 9) * 0.32 : 0.1 + Math.sin(t * 1.7 + 1) * 0.05));
+    const inFront = man.pose === 2; // долоні лежать на боках
+    if (!q.front && !inFront) hand(-1, q.l);
+    if (!inFront) hand(1, q.r);
     ball(g, b.x, b.y, R[1], man.dents);
-    for (const y of [4, 25]) at(b.x + 1, b.y + y, p.buttons, () => {
-      g.fillStyle = INK; circle(g, 0, 0, 5); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.55)'; circle(g, -1.5, -1.7, 1.5); g.fill();
-    });
-    ball(g, c.x, c.y, R[2], man.dents);
+    at(b.x, b.y, p.buttons, () => coat(g, man.body, R[1]));
+    if (inFront) { hand(-1, q.l); hand(1, q.r); }
+    head(() => ball(g, c.x, c.y, R[2], man.dents));
     at((b.x + c.x) / 2, c.y + R[2] * 0.8, p.scarf, () => scarf(g, man.scarf, t));
-    for (const s of [-1, 1]) at(c.x + s * 12, c.y - 7, p.eyes, () => {
-      g.fillStyle = INK; ellipse(g, 0, 0, 4.6, o.blink ? 0.8 : 5.8); g.fill();
-      if (!o.blink) { g.fillStyle = '#fff'; circle(g, -1.4, -2, 1.7); g.fill(); }
+    head(() => {
+      at(c.x, c.y + 8, p.mouth, () => {
+        g.fillStyle = 'rgba(255,120,130,.45)';
+        for (const s of [-1, 1]) { ellipse(g, s * 21, -3, 5.5, 3.6); g.fill(); }
+        g.strokeStyle = INK; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 13, 0.35, Math.PI - 0.35); g.stroke();
+      });
+      for (const s of [-1, 1]) at(c.x + s * 12, c.y - 7, p.eyes, () => eye(g, man.eyes, s, o.blink));
+      at(c.x, c.y + 1, p.nose, () => nose(g, man.nose));
+      at(c.x, c.y - R[2] * 0.98, p.hat, () => hat(g, man.hat));
     });
-    at(c.x, c.y + 8, p.mouth, () => {
-      g.fillStyle = 'rgba(255,120,130,.45)';
-      for (const s of [-1, 1]) { ellipse(g, s * 21, -3, 5.5, 3.6); g.fill(); }
-      g.strokeStyle = INK; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath();
-      g.arc(0, 0, 13, 0.35, Math.PI - 0.35);
-      g.stroke();
-    });
-    at(c.x, c.y + 1, p.nose, () => nose(g, man.nose));
-    at(c.x, c.y - R[2] * 0.98, p.hat, () => hat(g, man.hat));
+    if (q.front) hand(-1, q.l);
+    g.restore();
+  }
+
+  // Ескіз речі для полиці шафи; поле 60×60, початок координат у центрі.
+  function thumb(g, cat, i) {
+    const fit = (s, y, fn) => { g.save(); g.scale(s, s); g.translate(0, y); fn(); g.restore(); };
+    if (cat === 'hat') fit(0.66, [18, 18, 18, 0, 17, 15, -14, -16, 20][i], () => hat(g, i));
+    else if (cat === 'nose') fit(1.3, 0, () => { g.translate(i ? -1 : -13, 0); nose(g, i); });
+    else if (cat === 'scarf') fit(0.72, i === 7 ? -5 : -26, () => scarf(g, i, 0));
+    else if (cat === 'body') fit(0.56, 0, () => { ball(g, 0, 0, R[1]); coat(g, i, R[1]); });
+    else if (cat === 'eyes') fit(0.8, 0, () => { ball(g, 0, 0, R[2]); for (const s of [-1, 1]) { g.save(); g.translate(s * 12, -3); g.scale(1.1, 1.1); eye(g, i, s, false); g.restore(); } });
+    else if (cat === 'hands') fit([0.95, 0.95, 0.95, 0.85, 0.72, 0.5, 0.6][i], [4, 4, 4, 14, 6, 0, 38][i], () => { g.translate(-10, 0); arm(g, 1, [-10, 8, 8, 0], i, 0.2); });
+    else fit(0.235, 172, () => snowman(g, { dx: [0, 0], hat: 1, scarf: 0, nose: 0, eyes: 0, body: 0, hands: 1, pose: i }, FULL, { time: 0.17 }));
   }
 
   // ---------- Стенд ----------
@@ -352,5 +256,5 @@ const Art = (() => {
     });
   }
 
-  return { HATS, SCARVES, NOSES, R, FULL, SLOT, scene, garland, makeDents, rollDents, ball, shadow, centers, snowman, hat, scarf, nose, ghost, stand, text, star, circle };
+  return { LOOKS, R, FULL, SLOT, scene, garland, makeDents, rollDents, ball, shadow, centers, snowman, thumb, ghost, stand, text, star, circle };
 })();

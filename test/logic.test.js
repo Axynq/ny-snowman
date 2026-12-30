@@ -49,13 +49,25 @@ test('рівність від 0 до 100', () => {
   assert.equal(L.evenness([62 * 0.42, -47 * 0.42], [62, 47]), 0);
 });
 
-const olia = { dx: [12, -9], hat: 1, scarf: 3, nose: 2, name: 'Оля Їжак' };
-const plain = { dx: [0, 0], hat: 0, scarf: 0, nose: 0, name: '' };
+const olia = { dx: [12, -9], hat: 1, scarf: 3, nose: 2, eyes: 4, hands: 2, pose: 5, body: 1, name: 'Оля Їжак' };
+const plain = { dx: [0, 0], hat: 0, scarf: 0, nose: 0, eyes: 0, hands: 0, pose: 0, body: 0, name: '' };
 
 test('сніговики переживають дорогу через посилання', () => {
   assert.deepEqual(L.decode('#' + L.encode([olia])), [olia]);
   assert.deepEqual(L.decode(L.encode([plain, olia])), [plain, olia]);
   assert.match(L.encode([olia, plain]), /^[a-z0-9-]+$/);
+});
+
+test('старі посилання без нових полиць досі працюють', () => {
+  assert.deepEqual(L.decode('snow-6241132-041e043b044f-5050000-0'), [
+    { ...plain, dx: [12, -9], hat: 1, scarf: 3, nose: 2, name: 'Оля' }, plain]);
+});
+
+test('кількість речей у коді й у шафі збігається', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../js/clothes.js'), 'utf8');
+  const { LOOKS } = new Function('Pen', `${src}; return Clothes;`)({});
+  assert.deepEqual(Object.fromEntries(Object.entries(LOOKS).map(([k, v]) => [k, v.names.length])), { ...L.STYLES });
+  assert.ok(Object.values(L.STYLES).every((n) => n <= 10));
 });
 
 test('крайні зсуви кодуються без втрати формату', () => {
@@ -65,7 +77,7 @@ test('крайні зсуви кодуються без втрати форма�
 
 test('зіпсоване посилання не ламає гру', () => {
   const ok = L.encode([olia]);
-  for (const h of ['', '#', '#abc', null, ok.slice(0, -1), ok + '-', 'snow-5050900-0', 'snow-5050000-0'.repeat(3)])
+  for (const h of ['', '#', '#abc', null, ok.slice(0, -1), ok + '-', 'snow-5050900-0', 'snow-50500000-0', 'snow-50500000900-0', 'snow-5050000-0'.repeat(3)])
     assert.equal(L.decode(h), null, String(h));
   assert.deepEqual(L.decode('snow-9900000-0')[0].dx, [62 * 0.42, -47 * 0.42]);
 });

@@ -3,7 +3,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { background: #0f3b5f; color: var(--ink); font: 500 16px/1.4 var(--font); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
 header { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; height: 48px; display: flex; align-items: center; pointer-events: none; }
 #mute { flex: none; margin-left: auto; width: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%; pointer-events: auto; }
@@ -39,3 +39,43 @@ form, #link[open] { display: grid; gap: 12px; }
 label { font-size: 22px; font-weight: 800; text-align: center; }
 input { width: 100%; min-height: 52px; padding: 8px 14px; border: 2px solid #9dc3d8; border-radius: 14px; background: #fff; color: var(--ink); font: 700 18px var(--font); text-align: center; -webkit-user-select: auto; user-select: auto; }
 input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+/* Шафа */
+body[data-stage=dress] #title { top: calc(16px + env(safe-area-inset-top, 0px)); left: 72px; right: 72px; }
+#dress { --row: clamp(34px, 5.5vh, 50px); position: fixed; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; }
+#dress .row { flex-wrap: nowrap; gap: 8px; }
+#dress .row button { flex-basis: auto; padding: 8px 10px; }
+#closet { position: relative; padding: 8px; border-radius: 12px 12px 8px 8px; background: #7a4a38; box-shadow: inset 0 0 0 2px #93604a, 0 5px 0 #4b2a20; }
+#closet::before { content: ""; position: absolute; left: -5px; right: -5px; top: -7px; height: 12px; border-radius: 9px 9px 7px 7px; background: #f7fcff; box-shadow: 0 2px 0 #c3deea; }
+#shelves { border-radius: 5px; overflow: hidden; background: #ffe9c4; box-shadow: inset 0 0 0 2px #5d3629; }
+.shelf { display: grid; grid-template-columns: 88px 32px minmax(0, 1fr) 32px; align-items: center; height: var(--row); padding-left: 9px; border-bottom: 4px solid #a8705a; background: linear-gradient(#f3d3a2, #ffe9c4 30%); }
+.shelf:last-child { border-bottom: 0; }
+.shelf p { margin: 0; line-height: 1.1; white-space: nowrap; }
+.shelf small { display: block; font-size: 13px; }
+.shelf b { font-size: 13px; font-weight: 800; }
+.shelf button { flex: none; min-height: 0; height: 100%; padding: 0; border-radius: 8px; background: none; box-shadow: none; }
+.shelf button:active { transform: scale(.92); }
+.shelf button:focus-visible { outline-offset: -3px; }
+.arrow { display: grid; place-items: center; color: var(--red); }
+.rail { position: relative; display: flex; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.thing canvas { position: static; display: block; width: auto; height: 100%; touch-action: auto; pointer-events: none; }
+.shelf .thing[aria-pressed=true] { background: #fff; box-shadow: inset 0 0 0 3px var(--red); }
+@media (hover: hover) { .shelf button:hover { background: rgb(255 255 255 / .55); } .shelf .thing[aria-pressed=true]:hover { background: #fff; } }
+@media (min-width: 700px) {
+  #dress { --w: min(520px, 54vw); --row: clamp(30px, calc((100vh - 190px) / 7), 82px); left: auto; right: 28px; bottom: auto; top: 76px; width: var(--w); }
+  body[data-stage=dress] #title { left: 16px; right: calc(min(520px, 54vw) + 28px); }
+  .shelf { grid-template-columns: 112px 44px minmax(0, 1fr) 44px; padding-left: 14px; }
+  .shelf small { font-size: 15px; }
+  .shelf b { font-size: 16px; }
+}
+@media (min-width: 700px) {
+  body[data-stage=dress] h1 { font-size: clamp(26px, 4.4vw, 48px); }
+}
+/* Коли місця досить, назва стоїть над речами, і на полицю вміщується більше. */
+@media (min-width: 700px) and (min-height: 660px) {
+  .shelf { grid-template: 22px minmax(0, 1fr) / 40px minmax(0, 1fr) 40px; padding: 2px 0 0; }
+  .shelf p { grid-column: 1 / -1; padding-left: 14px; }
+  .shelf small { display: inline; font-size: 14px; margin-right: 7px; }
+  .shelf b { font-size: 15px; }
+}

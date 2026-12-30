@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Зліпи сніговика</title>
-<meta name="claude:search" content="Новорічна гра українською: пальцем котиш снігові кулі по галявині, складаєш сніговика, вбираєш його в шапку, шарф і ніс, а потім ставиш на стенд поруч зі сніговиком друга. Мальоване зимове село в сутінках, салют і листівка. Snowman builder for two.">
+<meta name="claude:search" content="Новорічна гра українською: пальцем котиш снігові кулі по галявині, складаєш сніговика, вбираєш його із шафи, де видно всі шапки, шарфи, очі, рукавиці й пози, а потім ставиш на стенд поруч зі сніговиком друга. Мальоване зимове село в сутінках, салют і листівка. Snowman builder for two.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3b5f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b86a8'/><circle cx='16' cy='22' r='8' fill='white'/><circle cx='16' cy='11' r='6' fill='white'/><path d='M16 11l8 2-8 1z' fill='%23ff8a3c'/></svg>">
@@ -23,14 +23,11 @@
 
 <div id="title" role="status" aria-live="polite"><h1></h1><p></p></div>
 
-<section id="dress" class="panel" hidden aria-label="Вбрання">
-  <div class="row">
-    <button type="button" id="hat"><small>Шапка</small><span></span></button>
-    <button type="button" id="scarf"><small>Шарф</small><span></span></button>
-    <button type="button" id="nose"><small>Ніс</small><span></span></button>
-  </div>
+<section id="dress" hidden aria-label="Шафа з одягом">
+  <div id="closet"><div id="shelves"></div></div>
   <div class="row">
     <button type="button" class="main" id="ready">На стенд</button>
+    <button type="button" id="shuffle">Навмання</button>
     <button type="button" class="card">Листівка</button>
   </div>
 </section>
@@ -68,6 +65,8 @@
 </dialog>
 
 <script src="js/logic.js"></script>
+<script src="js/pen.js"></script>
+<script src="js/clothes.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/main.js"></script>
